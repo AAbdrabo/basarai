@@ -1,5 +1,7 @@
 import re
+import unicodedata
 from datetime import datetime, timezone
+from itertools import groupby
 
 PLATFORM_PRESETS: dict[str, tuple[int, int, str]] = {
     "instagram_post":       (1080, 1080, "Instagram Post"),
@@ -38,11 +40,45 @@ MODEL_FOR_PROVIDER: dict[str, str] = {
     "gemini": "gemini-3-pro-image-preview",
 }
 
-_BRAND_NAME_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+_HYPHEN_RUNS = re.compile(r"-+")
+# Invisible joiners and direction marks (ZWNJ, ZWJ, LRM, RLM) that right-to-left
+# typing adds; they are dropped rather than turned into hyphens.
+_INVISIBLE_MARKS = frozenset("\u200c\u200d\u200e\u200f")
+# Arabic vowel marks (tashkeel), tatweel and Arabic format signs: dropped so a
+# word such as "مَتْجَر" stays whole instead of being split by hyphens.
+_DROPPED_ARABIC_CATEGORIES = frozenset({"Mn", "Mc", "Me", "Lm", "Cf"})
+
+
+def _is_arabic(ch: str) -> bool:
+    return "ARABIC" in unicodedata.name(ch, "")
+
+
+def _brand_name_char(ch: str) -> str:
+    """Keep a-z, 0-9, Arabic letters and Arabic digits; drop marks; else hyphen."""
+    if "a" <= ch <= "z" or "0" <= ch <= "9":
+        return ch
+    if ch in _INVISIBLE_MARKS:
+        return ""
+    if not _is_arabic(ch):
+        return "-"
+    category = unicodedata.category(ch)
+    if category in ("Lo", "Nd"):
+        return ch
+    if category in _DROPPED_ARABIC_CATEGORIES:
+        return ""
+    return "-"
 
 
 def sanitize_brand_name(raw: str) -> str:
-    cleaned = _BRAND_NAME_NON_ALNUM.sub("-", raw.lower()).strip("-")
+    # NFKC only on runs of Arabic characters: folds presentation forms such as
+    # the lam-alef ligature into plain letters, and joins a hamza or madda typed
+    # as a separate mark onto its letter, without touching any other script.
+    folded = "".join(
+        unicodedata.normalize("NFKC", "".join(run)) if arabic else "".join(run)
+        for arabic, run in groupby(raw.lower(), key=_is_arabic)
+    )
+    mapped = "".join(_brand_name_char(ch) for ch in folded)
+    cleaned = _HYPHEN_RUNS.sub("-", mapped).strip("-")
     if not cleaned:
         return "brand"
     truncated = cleaned[:40].rstrip("-")
