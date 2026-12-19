@@ -147,6 +147,12 @@ def test_build_detail_response_succeeded_has_download_filename():
     assert detail.provider_request_id == "req_abc"
 
 
+def test_build_detail_response_arabic_brand_keeps_arabic_in_filename():
+    arabic_brand = "متجر سارة"
+    detail = _build_detail_response(_sample_row(), arabic_brand)
+    assert detail.download_filename == "متجر-سارة" + "-instagram_post-20260607-123015.png"
+
+
 def test_build_detail_response_failed_has_no_download():
     detail = _build_detail_response(_sample_row(
         status="failed",

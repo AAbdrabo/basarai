@@ -167,7 +167,7 @@ When a brand has a completed brand kit (from Phase 5), the generator automatical
     `{sanitized-brand-name}-{preset-identifier}-{YYYYMMDD-HHmmss}.png`
 
     Sanitization and formatting rules:
-    - **`sanitized-brand-name`**: start from the brand's `name`, lowercase it, replace every character that is not `a–z` or `0–9` with a hyphen (`-`), collapse consecutive hyphens into one, trim leading and trailing hyphens, and truncate to a maximum of **40 characters**. If the result is empty (e.g., a brand named entirely with non-ASCII characters), use the literal string `brand`.
+    - **`sanitized-brand-name`**: start from the brand's `name`, lowercase it, keep `a–z`, `0–9`, Arabic letters and Arabic digits (e.g. `٠–٩`), drop Arabic vowel marks (tashkeel), the tatweel `ـ` and invisible direction marks, replace every other character with a hyphen (`-`), collapse consecutive hyphens into one, trim leading and trailing hyphens, and truncate to a maximum of **40 characters**. If the result is empty (e.g., a brand named entirely in Japanese, or only punctuation), use the literal string `brand`. Example: a brand named `متجر سارة` gives `متجر-سارة`. *(Changed 2026-12-20 at the owner's request: Arabic is now kept. Before that change, every non-ASCII character became a hyphen, so an Arabic name gave `brand`.)*
     - **`preset-identifier`**: the preset's stable identifier from Reference Table A, used as-is (e.g., `instagram_post`, `youtube_thumbnail`).
     - **`YYYYMMDD-HHmmss`**: the generation's `completed_at` timestamp formatted in **UTC**, zero-padded (e.g., `20260411-143052`).
     - **Example**: a brand named "My Brand!" generating an Instagram Post at 2026-04-11 14:30:52 UTC produces `my-brand-instagram_post-20260411-143052.png`.
