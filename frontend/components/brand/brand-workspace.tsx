@@ -25,7 +25,12 @@ export function onBrandTextColor(hex: string): string {
   const g = toLinear(parseInt(c.slice(2, 4), 16) / 255)
   const b = toLinear(parseInt(c.slice(4, 6), 16) / 255)
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance > 0.5 ? '#0B1220' : '#FFFFFF'
+  // Pick whichever text color gives the higher WCAG contrast ratio.
+  // (A fixed 0.5 cut-off gave white on mid-tone fills like amber at ~2:1.)
+  const DARK_LUMINANCE = 0.0061 // relative luminance of #0B1220
+  const contrastWithWhite = 1.05 / (luminance + 0.05)
+  const contrastWithDark = (luminance + 0.05) / (DARK_LUMINANCE + 0.05)
+  return contrastWithDark > contrastWithWhite ? '#0B1220' : '#FFFFFF'
 }
 
 /** Accepts #abc / #aabbcc / aabbcc. Returns 6 hex chars, or null if invalid. */
